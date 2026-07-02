@@ -184,19 +184,26 @@ export type CaptionCuePayload = {
 	words?: CaptionWordPayload[];
 };
 
-export type WhisperJsonToken = {
-	text?: unknown;
-	offsets?: {
-		from?: unknown;
-		to?: unknown;
-	};
+export type FasterWhisperWord = {
+	start: number;
+	end: number;
+	word: string;
+	probability: number;
 };
 
-export type WhisperJsonSegment = {
-	text?: unknown;
-	offsets?: {
-		from?: unknown;
-		to?: unknown;
+export type FasterWhisperSegment = {
+	id: number;
+	start: number;
+	end: number;
+	text: string;
+	words?: FasterWhisperWord[];
+};
+
+export type FasterWhisperResult = {
+	segments: FasterWhisperSegment[];
+	info: {
+		language: string;
+		language_probability: number;
+		duration: number;
 	};
-	tokens?: unknown;
 };

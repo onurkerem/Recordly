@@ -18,7 +18,7 @@ export default defineConfig({
 							formats: ["cjs"],
 						},
 						rollupOptions: {
-							external: ["ffmpeg-static", "uiohook-napi"],
+							external: ["ffmpeg-static", "uiohook-napi", "bufferutil", "utf-8-validate", "@google/genai"],
 							output: {
 								entryFileNames: "[name].cjs",
 								chunkFileNames: "[name].cjs",

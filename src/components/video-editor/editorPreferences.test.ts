@@ -122,8 +122,6 @@ describe("editorPreferences", () => {
 			customWallpapers: ["data:image/jpeg;base64,abc"],
 			autoApplyFreshRecordingAutoZooms:
 				DEFAULT_EDITOR_PREFERENCES.autoApplyFreshRecordingAutoZooms,
-			whisperExecutablePath: DEFAULT_EDITOR_PREFERENCES.whisperExecutablePath,
-			whisperModelPath: DEFAULT_EDITOR_PREFERENCES.whisperModelPath,
 		});
 	});
 
@@ -194,25 +192,6 @@ describe("editorPreferences", () => {
 			customWallpapers: DEFAULT_EDITOR_PREFERENCES.customWallpapers,
 			autoApplyFreshRecordingAutoZooms:
 				DEFAULT_EDITOR_PREFERENCES.autoApplyFreshRecordingAutoZooms,
-			whisperExecutablePath: DEFAULT_EDITOR_PREFERENCES.whisperExecutablePath,
-			whisperModelPath: DEFAULT_EDITOR_PREFERENCES.whisperModelPath,
-		});
-	});
-
-	it("preserves custom Whisper paths from stored preferences", () => {
-		vi.stubGlobal(
-			"localStorage",
-			createStorageMock({
-				[EDITOR_PREFERENCES_STORAGE_KEY]: JSON.stringify({
-					whisperExecutablePath: "/usr/local/bin/whisper-cli",
-					whisperModelPath: "/Users/test/models/ggml-base.bin",
-				}),
-			}),
-		);
-
-		expect(loadEditorPreferences()).toMatchObject({
-			whisperExecutablePath: "/usr/local/bin/whisper-cli",
-			whisperModelPath: "/Users/test/models/ggml-base.bin",
 		});
 	});
 
@@ -303,23 +282,6 @@ describe("editorPreferences", () => {
 			customAspectHeight: "5",
 			customWallpapers: ["data:image/jpeg;base64,abc"],
 			autoApplyFreshRecordingAutoZooms: false,
-			whisperExecutablePath: DEFAULT_EDITOR_PREFERENCES.whisperExecutablePath,
-			whisperModelPath: DEFAULT_EDITOR_PREFERENCES.whisperModelPath,
-		});
-	});
-
-	it("saves custom Whisper paths", () => {
-		const localStorage = createStorageMock();
-		vi.stubGlobal("localStorage", localStorage);
-
-		saveEditorPreferences({
-			whisperExecutablePath: "/opt/homebrew/bin/whisper-cli",
-			whisperModelPath: "/Users/test/models/ggml-small.bin",
-		});
-
-		expect(loadEditorPreferences()).toMatchObject({
-			whisperExecutablePath: "/opt/homebrew/bin/whisper-cli",
-			whisperModelPath: "/Users/test/models/ggml-small.bin",
 		});
 	});
 

@@ -6,6 +6,7 @@ import {
 	SHORTCUTS_FILE,
 	RECORDINGS_SETTINGS_FILE,
 	COUNTDOWN_SETTINGS_FILE,
+	CAPTION_SETTINGS_FILE,
 } from "../constants";
 import {
 	countdownTimer,
@@ -190,6 +191,35 @@ export function registerSettingsHandlers() {
     return {
       success: true,
       seconds: countdownInProgress ? countdownRemaining : null,
+    }
+  })
+
+  ipcMain.handle('get-caption-settings', async () => {
+    try {
+      const content = await fs.readFile(CAPTION_SETTINGS_FILE, 'utf-8')
+      const parsed = JSON.parse(content) as Record<string, unknown>
+      return {
+        success: true,
+        geminiApiKey: typeof parsed.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
+      }
+    } catch {
+      return { success: true, geminiApiKey: '' }
+    }
+  })
+
+  ipcMain.handle('set-caption-settings', async (_, settings: { geminiApiKey?: string }) => {
+    try {
+      let existing: Record<string, unknown> = {}
+      try {
+        const content = await fs.readFile(CAPTION_SETTINGS_FILE, 'utf-8')
+        existing = JSON.parse(content) as Record<string, unknown>
+      } catch {}
+      const merged = { ...existing, ...settings }
+      await fs.writeFile(CAPTION_SETTINGS_FILE, JSON.stringify(merged, null, 2), 'utf-8')
+      return { success: true }
+    } catch (error) {
+      console.error('Failed to save caption settings:', error)
+      return { success: false, error: String(error) }
     }
   })
 }

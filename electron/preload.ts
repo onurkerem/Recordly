@@ -393,45 +393,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	openAudioFilePicker: () => {
 		return ipcRenderer.invoke("open-audio-file-picker");
 	},
-	openWhisperExecutablePicker: () => {
-		return ipcRenderer.invoke("open-whisper-executable-picker");
-	},
-	openWhisperModelPicker: () => {
-		return ipcRenderer.invoke("open-whisper-model-picker");
-	},
-	getWhisperSmallModelStatus: () => {
-		return ipcRenderer.invoke("get-whisper-small-model-status");
-	},
-	downloadWhisperSmallModel: () => {
-		return ipcRenderer.invoke("download-whisper-small-model");
-	},
-	deleteWhisperSmallModel: () => {
-		return ipcRenderer.invoke("delete-whisper-small-model");
-	},
-	onWhisperSmallModelDownloadProgress: (
-		callback: (state: {
-			status: "idle" | "downloading" | "downloaded" | "error";
-			progress: number;
-			path?: string | null;
-			error?: string;
-		}) => void,
-	) => {
-		const listener = (
-			_event: Electron.IpcRendererEvent,
-			payload: {
-				status: "idle" | "downloading" | "downloaded" | "error";
-				progress: number;
-				path?: string | null;
-				error?: string;
-			},
-		) => callback(payload);
-		ipcRenderer.on("whisper-small-model-download-progress", listener);
-		return () => ipcRenderer.removeListener("whisper-small-model-download-progress", listener);
-	},
 	generateAutoCaptions: (options: {
 		videoPath: string;
-		whisperExecutablePath?: string;
-		whisperModelPath: string;
 		language?: string;
 	}) => {
 		return ipcRenderer.invoke("generate-auto-captions", options);
@@ -649,6 +612,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		microphoneDeviceId?: string;
 		systemAudioEnabled?: boolean;
 	}) => ipcRenderer.invoke("set-recording-preferences", prefs),
+	getCaptionSettings: () => ipcRenderer.invoke("get-caption-settings"),
+	setCaptionSettings: (settings: { geminiApiKey?: string }) =>
+		ipcRenderer.invoke("set-caption-settings", settings),
 	getCountdownDelay: () => ipcRenderer.invoke("get-countdown-delay"),
 	setCountdownDelay: (delay: number) => ipcRenderer.invoke("set-countdown-delay", delay),
 	startCountdown: (seconds: number) => ipcRenderer.invoke("start-countdown", seconds),

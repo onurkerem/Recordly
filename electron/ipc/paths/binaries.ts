@@ -83,6 +83,13 @@ export function getBundledWhisperExecutableCandidates(): string[] {
 	return binaryNames.map((binaryName) => getPrebundledNativeHelperPath(binaryName));
 }
 
+export function getBundledTranscribeExecutableCandidates(): string[] {
+	const binaryNames =
+		process.platform === "win32" ? ["transcribe.exe"] : ["transcribe"];
+
+	return binaryNames.map((binaryName) => getPrebundledNativeHelperPath(binaryName));
+}
+
 export function getNativeCaptureHelperBinaryPath(): string {
 	return path.join(app.getPath("userData"), "native-tools", "recordly-screencapturekit-helper");
 }

@@ -628,19 +628,6 @@ export default function VideoEditor() {
 	const [autoCaptionSettings, setAutoCaptionSettings] = useState<AutoCaptionSettings>(
 		DEFAULT_AUTO_CAPTION_SETTINGS,
 	);
-	const [whisperExecutablePath, setWhisperExecutablePath] = useState<string | null>(
-		initialEditorPreferences.whisperExecutablePath,
-	);
-	const [whisperModelPath, setWhisperModelPath] = useState<string | null>(
-		initialEditorPreferences.whisperModelPath,
-	);
-	const [downloadedWhisperModelPath, setDownloadedWhisperModelPath] = useState<string | null>(
-		null,
-	);
-	const [whisperModelDownloadStatus, setWhisperModelDownloadStatus] = useState<
-		"idle" | "downloading" | "downloaded" | "error"
-	>(initialEditorPreferences.whisperModelPath ? "downloaded" : "idle");
-	const [whisperModelDownloadProgress, setWhisperModelDownloadProgress] = useState(0);
 	const [isGeneratingCaptions, setIsGeneratingCaptions] = useState(false);
 	const [isExporting, setIsExporting] = useState(false);
 	const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
@@ -804,9 +791,7 @@ export default function VideoEditor() {
 			gifLoop,
 			gifSizePreset,
 			autoCaptionSettings: { ...autoCaptionSettings },
-			whisperExecutablePath,
-			whisperModelPath,
-		}),
+			}),
 		[
 			wallpaper,
 			shadowIntensity,
@@ -845,8 +830,6 @@ export default function VideoEditor() {
 			gifLoop,
 			gifSizePreset,
 			autoCaptionSettings,
-			whisperExecutablePath,
-			whisperModelPath,
 		],
 	);
 
@@ -927,8 +910,7 @@ export default function VideoEditor() {
 		setGifLoop(snapshot.gifLoop);
 		setGifSizePreset(snapshot.gifSizePreset);
 		setAutoCaptionSettings({ ...snapshot.autoCaptionSettings });
-		setWhisperExecutablePath(snapshot.whisperExecutablePath);
-		setWhisperModelPath(snapshot.whisperModelPath);
+
 	}, []);
 
 	const handleApplyEditorPreset = useCallback(
@@ -2343,8 +2325,6 @@ export default function VideoEditor() {
 			gifFrameRate,
 			gifLoop,
 			gifSizePreset,
-			whisperExecutablePath,
-			whisperModelPath,
 		});
 	}, [
 		wallpaper,
@@ -2384,106 +2364,10 @@ export default function VideoEditor() {
 		gifFrameRate,
 		gifLoop,
 		gifSizePreset,
-		whisperExecutablePath,
-		whisperModelPath,
 	]);
 
-	useEffect(() => {
-		const unsubscribe = window.electronAPI.onWhisperSmallModelDownloadProgress((state) => {
-			setWhisperModelDownloadStatus(state.status);
-			setWhisperModelDownloadProgress(state.progress);
-			if (state.status === "downloaded") {
-				setDownloadedWhisperModelPath(state.path ?? null);
-				setWhisperModelPath((currentPath) => currentPath ?? state.path ?? null);
-			}
-			if (state.status === "idle") {
-				setDownloadedWhisperModelPath(null);
-			}
-			if (state.status === "error" && state.error) {
-				toast.error(state.error);
-			}
-		});
 
-		void (async () => {
-			const result = await window.electronAPI.getWhisperSmallModelStatus();
-			if (!result.success) {
-				return;
-			}
 
-			if (result.exists && result.path) {
-				setDownloadedWhisperModelPath(result.path);
-				setWhisperModelPath((currentPath) => currentPath ?? result.path ?? null);
-				setWhisperModelDownloadStatus("downloaded");
-				setWhisperModelDownloadProgress(100);
-				return;
-			}
-
-			setDownloadedWhisperModelPath(null);
-			setWhisperModelDownloadStatus("idle");
-			setWhisperModelDownloadProgress(0);
-		})();
-
-		return () => unsubscribe?.();
-	}, []);
-
-	const handlePickWhisperExecutable = useCallback(async () => {
-		const result = await window.electronAPI.openWhisperExecutablePicker();
-		if (!result.success || !result.path) {
-			return;
-		}
-
-		setWhisperExecutablePath(result.path);
-		toast.success("Whisper executable selected");
-	}, []);
-
-	const handleDownloadWhisperSmallModel = useCallback(async () => {
-		if (whisperModelDownloadStatus === "downloading") {
-			return;
-		}
-
-		setWhisperModelDownloadStatus("downloading");
-		setWhisperModelDownloadProgress(0);
-		const result = await window.electronAPI.downloadWhisperSmallModel();
-		if (!result.success) {
-			setWhisperModelDownloadStatus("error");
-			toast.error(result.error || "Failed to download Whisper small model");
-			return;
-		}
-
-		if (result.path) {
-			setDownloadedWhisperModelPath(result.path);
-			setWhisperModelPath(result.path);
-		}
-	}, [whisperModelDownloadStatus]);
-
-	const handlePickWhisperModel = useCallback(async () => {
-		const result = await window.electronAPI.openWhisperModelPicker();
-		if (!result.success || !result.path) {
-			return;
-		}
-
-		setWhisperModelPath(result.path);
-		toast.success("Whisper model selected");
-	}, []);
-
-	const handleDeleteWhisperSmallModel = useCallback(async () => {
-		const result = await window.electronAPI.deleteWhisperSmallModel();
-		if (!result.success) {
-			toast.error(result.error || "Failed to delete Whisper small model");
-			// Reset download state so re-download is not blocked
-			setWhisperModelDownloadStatus("idle");
-			setWhisperModelDownloadProgress(0);
-			return;
-		}
-
-		setWhisperModelPath((currentPath) =>
-			currentPath === downloadedWhisperModelPath ? null : currentPath,
-		);
-		setDownloadedWhisperModelPath(null);
-		setWhisperModelDownloadStatus("idle");
-		setWhisperModelDownloadProgress(0);
-		toast.success("Whisper small model deleted");
-	}, [downloadedWhisperModelPath]);
 
 	const handleGenerateAutoCaptions = useCallback(async () => {
 		if (isGeneratingCaptions) {
@@ -2521,17 +2405,10 @@ export default function VideoEditor() {
 
 		await syncActiveVideoSource(sourcePath, webcam.sourcePath ?? null);
 
-		if (!whisperModelPath) {
-			toast.error("Select a Whisper model or download the small model first");
-			return;
-		}
-
 		setIsGeneratingCaptions(true);
 		try {
 			const result = await window.electronAPI.generateAutoCaptions({
 				videoPath: sourcePath,
-				whisperExecutablePath: whisperExecutablePath ?? undefined,
-				whisperModelPath,
 				language: autoCaptionSettings.language,
 			});
 
@@ -2559,8 +2436,6 @@ export default function VideoEditor() {
 		syncActiveVideoSource,
 		videoPath,
 		videoSourcePath,
-		whisperExecutablePath,
-		whisperModelPath,
 	]);
 
 	const handleClearAutoCaptions = useCallback(() => {
@@ -5774,18 +5649,10 @@ export default function VideoEditor() {
 								annotationRegions={annotationRegions}
 								autoCaptions={autoCaptions}
 								autoCaptionSettings={autoCaptionSettings}
-								whisperExecutablePath={whisperExecutablePath}
-								whisperModelPath={whisperModelPath}
-								whisperModelDownloadStatus={whisperModelDownloadStatus}
-								whisperModelDownloadProgress={whisperModelDownloadProgress}
 								isGeneratingCaptions={isGeneratingCaptions}
 								onAutoCaptionSettingsChange={setAutoCaptionSettings}
-								onPickWhisperExecutable={handlePickWhisperExecutable}
-								onPickWhisperModel={handlePickWhisperModel}
-								onGenerateAutoCaptions={handleGenerateAutoCaptions}
+												onGenerateAutoCaptions={handleGenerateAutoCaptions}
 								onClearAutoCaptions={handleClearAutoCaptions}
-								onDownloadWhisperSmallModel={handleDownloadWhisperSmallModel}
-								onDeleteWhisperSmallModel={handleDeleteWhisperSmallModel}
 								onAnnotationContentChange={handleAnnotationContentChange}
 								onAnnotationTypeChange={handleAnnotationTypeChange}
 								onAnnotationStyleChange={handleAnnotationStyleChange}

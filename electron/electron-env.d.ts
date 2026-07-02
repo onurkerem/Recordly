@@ -364,43 +364,8 @@ interface Window {
 		}>;
 		openVideoFilePicker: () => Promise<{ success: boolean; path?: string; canceled?: boolean }>;
 		openAudioFilePicker: () => Promise<{ success: boolean; path?: string; canceled?: boolean }>;
-		openWhisperExecutablePicker: () => Promise<{
-			success: boolean;
-			path?: string;
-			canceled?: boolean;
-			error?: string;
-		}>;
-		openWhisperModelPicker: () => Promise<{
-			success: boolean;
-			path?: string;
-			canceled?: boolean;
-			error?: string;
-		}>;
-		getWhisperSmallModelStatus: () => Promise<{
-			success: boolean;
-			exists: boolean;
-			path?: string | null;
-			error?: string;
-		}>;
-		downloadWhisperSmallModel: () => Promise<{
-			success: boolean;
-			path?: string;
-			alreadyDownloaded?: boolean;
-			error?: string;
-		}>;
-		deleteWhisperSmallModel: () => Promise<{ success: boolean; error?: string }>;
-		onWhisperSmallModelDownloadProgress: (
-			callback: (state: {
-				status: "idle" | "downloading" | "downloaded" | "error";
-				progress: number;
-				path?: string | null;
-				error?: string;
-			}) => void,
-		) => () => void;
 		generateAutoCaptions: (options: {
 			videoPath: string;
-			whisperExecutablePath?: string;
-			whisperModelPath: string;
 			language?: string;
 		}) => Promise<{
 			success: boolean;
@@ -576,6 +541,9 @@ interface Window {
 			microphoneDeviceId?: string;
 			systemAudioEnabled?: boolean;
 		}) => Promise<{ success: boolean; error?: string }>;
+		/** Caption settings (Gemini API key) */
+		getCaptionSettings: () => Promise<{ success: boolean; geminiApiKey: string }>;
+		setCaptionSettings: (settings: { geminiApiKey?: string }) => Promise<{ success: boolean; error?: string }>;
 		/** Countdown timer before recording */
 		getCountdownDelay: () => Promise<{ success: boolean; delay: number }>;
 		setCountdownDelay: (delay: number) => Promise<{ success: boolean; error?: string }>;
